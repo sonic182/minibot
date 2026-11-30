@@ -561,23 +561,30 @@ headers = { Authorization = "Bearer ${secret:github}" }
 
 
 @pytest.mark.parametrize(
-    "credentials",
+    ("credentials", "error"),
     [
-        [{"origin": "https://api.github.com/repos", "headers": {"Authorization": "x"}}],
-        [{"origin": "https://user@api.github.com", "headers": {"Authorization": "x"}}],
-        [{"origin": "ftp://api.github.com", "headers": {"Authorization": "x"}}],
-        [{"origin": "https://api.github.com", "headers": {}}],
-        [
-            {"origin": "https://api.github.com", "headers": {"Authorization": "x"}},
-            {"origin": "HTTPS://API.github.com:443/", "headers": {"Authorization": "y"}},
-        ],
-        [{"origin": "http://api.github.com", "headers": {"Authorization": "x"}}],
-        [{"origin": "https://*.github.com", "headers": {"Authorization": "x"}}],
-        [{"origin": "https://api.github.com", "headers": {"Host": "x"}}],
-        [{"origin": "https://api.github.com", "headers": {"Authorization:": "x"}}],
-        [{"origin": "https://api.github.com", "headers": {"Authorization": "x", "authorization": "y"}}],
+        ([{"origin": "https://api.github.com/repos", "headers": {"Authorization": "x"}}], "no path"),
+        ([{"origin": "https://user@api.github.com", "headers": {"Authorization": "x"}}], "no path"),
+        ([{"origin": "ftp://api.github.com", "headers": {"Authorization": "x"}}], "no path"),
+        ([{"origin": "https://*.github.com", "headers": {"Authorization": "x"}}], "no path"),
+        ([{"origin": "http://api.github.com", "headers": {"Authorization": "x"}}], "must use https"),
+        ([{"origin": "https://api.github.com", "headers": {}}], "at least 1 item"),
+        ([{"origin": "https://api.github.com", "headers": {"Host": "x"}}], "routing or framing"),
+        ([{"origin": "https://api.github.com", "headers": {"X-Forwarded-Host": "x"}}], "routing or framing"),
+        ([{"origin": "https://api.github.com", "headers": {"Authorization:": "x"}}], "invalid header name"),
+        (
+            [{"origin": "https://api.github.com", "headers": {"Authorization": "x", "authorization": "y"}}],
+            "header names repeat",
+        ),
+        (
+            [
+                {"origin": "https://api.github.com", "headers": {"Authorization": "x"}},
+                {"origin": "HTTPS://API.github.com:443/", "headers": {"Authorization": "y"}},
+            ],
+            r"credentials\[0\] and credentials\[1\] repeat an origin",
+        ),
     ],
 )
-def test_http_client_credentials_reject_ambiguous_origins(credentials: list[dict[str, object]]) -> None:
-    with pytest.raises(ValueError):
+def test_http_client_credentials_reject_ambiguous_origins(credentials: list[dict[str, object]], error: str) -> None:
+    with pytest.raises(ValueError, match=error):
         Settings.from_dict({"tools": {"http_client": {"credentials": credentials}}})

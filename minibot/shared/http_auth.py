@@ -13,6 +13,10 @@ _RESERVED_HEADERS = frozenset(
     {
         "host",
         "forwarded",
+        "x-host",
+        "x-original-host",
+        "x-original-url",
+        "x-rewrite-url",
         "transfer-encoding",
         "content-length",
         "connection",

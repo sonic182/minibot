@@ -683,17 +683,18 @@ async def test_credentials_disable_redirect_following(echo_server: str) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "override",
+    ("override", "error"),
     [
-        {"headers": {"AUTHORIZATION": "Bearer mine"}},
-        {"headers": {"host": "evil.example"}},
-        {"headers": {"Transfer-Encoding": "chunked"}},
-        {"userinfo": "user:pw@"},
+        ({"headers": {"AUTHORIZATION": "Bearer mine"}}, "do not set AUTHORIZATION"),
+        ({"headers": {"host": "evil.example"}}, "routing and framing headers"),
+        ({"headers": {"X-Forwarded-Host": "evil.example"}}, "routing and framing headers"),
+        ({"headers": {"Transfer-Encoding": "chunked"}}, "routing and framing headers"),
+        ({"userinfo": "user:pw@"}, "remove the credentials from the url"),
     ],
 )
-async def test_model_cannot_override_bound_credentials(echo_server: str, override: dict[str, Any]) -> None:
+async def test_model_cannot_override_bound_credentials(echo_server: str, override: dict[str, Any], error: str) -> None:
     tool = _credential_tool(echo_server)
     url = echo_server.replace("http://", f"http://{override.get('userinfo', '')}") + "/"
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=error):
         await _request(tool, url, override.get("headers"))

@@ -93,9 +93,11 @@ origin over ``https`` (or loopback), never follows a redirect from it, and refus
 sets those headers, URL credentials, or a routing or framing header itself: a model-chosen ``Host``
 or ``X-Forwarded-Host`` would let a shared edge (CDN, ingress, multi-vhost proxy) route the token to
 another backend, and a model-chosen ``Transfer-Encoding`` could smuggle a request on the pooled
-connection and capture the next credentialed one. The destination is fixed by the operator, not the model. What remains is trust
-in that origin: if it has an endpoint that reflects request headers, the model can read the token
-there, so bind only origins you trust that way.
+connection and capture the next credentialed one. The destination is fixed by the operator, not
+the model. The routing-header list is best-effort: an edge that routes on some other header the
+model can set is outside it. What remains is trust in that origin: if it has an endpoint that
+reflects request headers, or it sits behind a multi-tenant edge with unusual routing headers, the
+model can reach the token there, so bind only origins you trust that way.
 
 Unlocking
 ~~~~~~~~~

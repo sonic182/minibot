@@ -88,5 +88,5 @@ def test_config_errors_never_echo_resolved_secrets(tmp_path: Path) -> None:
     with pytest.raises(ValueError) as error:
         Settings.from_dict(data, vault.as_mapping())
 
-    assert "repeat origin" in str(error.value)
+    assert "repeat an origin" in str(error.value)
     assert "secret_value" not in str(error.value)

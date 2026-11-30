@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Config validation errors no longer echo the offending value.** Values are validated after `${secret:NAME}`
+- **Config validation errors no longer echo pydantic's `input_value`.** Values are validated after `${secret:NAME}`
   expansion, so pydantic's `input_value` could print part of a resolved secret to the console and logs.
 
 ### Fixed

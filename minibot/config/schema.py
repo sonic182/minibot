@@ -682,9 +682,9 @@ def _check_origin(value: str) -> str:
         or parts.query
         or parts.fragment
     ):
-        raise ValueError(f"origin must be scheme://host[:port] with no path, query or credentials, got {value!r}")
+        raise ValueError("origin must be scheme://host[:port] with an ASCII host and no path, query or credentials")
     if parts.scheme.lower() != "https" and not is_loopback_host(parts.hostname or ""):
-        raise ValueError(f"origin must use https (plain http is allowed only for loopback hosts), got {value!r}")
+        raise ValueError("origin must use https (plain http is allowed only for loopback hosts)")
     return value
 
 
@@ -732,10 +732,16 @@ class HTTPClientToolConfig(BaseModel):
 
     @model_validator(mode="after")
     def _reject_duplicate_origins(self) -> HTTPClientToolConfig:
-        origins = [http_origin(item.origin) for item in self.credentials if not has_secret_references(item.origin)]
-        duplicates = sorted({origin for origin in origins if origin is not None and origins.count(origin) > 1})
-        if duplicates:
-            raise ValueError(f"[tools.http_client] credentials repeat origin(s): {', '.join(duplicates)}")
+        seen: dict[str, int] = {}
+        for index, item in enumerate(self.credentials):
+            origin = None if has_secret_references(item.origin) else http_origin(item.origin)
+            if origin is None:
+                continue
+            if origin in seen:
+                raise ValueError(
+                    f"[tools.http_client] credentials[{seen[origin]}] and credentials[{index}] repeat an origin"
+                )
+            seen[origin] = index
         return self
 
 
