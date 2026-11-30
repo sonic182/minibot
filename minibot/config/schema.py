@@ -23,6 +23,7 @@ from pydantic import (
 )
 
 from minibot.config.environment import expand_environment, expand_secrets, has_secret_references
+from minibot.shared.http_origin import http_origin
 
 _BYTE_SIZE_ADAPTER = TypeAdapter(ByteSize)
 
@@ -669,8 +670,37 @@ class KeyValueMemoryConfig(BaseModel):
         return data
 
 
+def _check_origin(value: str) -> str:
+    if has_secret_references(value):
+        return value
+    parts = urlsplit(value)
+    if (
+        http_origin(value) is None
+        or parts.username is not None
+        or parts.path not in {"", "/"}
+        or parts.query
+        or parts.fragment
+    ):
+        raise ValueError(f"origin must be scheme://host[:port] with no path, query or credentials, got {value!r}")
+    return value
+
+
+class HTTPClientCredentialConfig(BaseModel):
+    """Headers the ``http_request`` tool adds to requests sent to one origin.
+
+    - ``origin`` — ``scheme://host[:port]``; only a request to exactly this origin gets the headers.
+    - ``headers`` — header name to value. Accepts ``${secret:NAME}``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    origin: Annotated[str, AfterValidator(_check_origin)]
+    headers: dict[str, str] = Field(min_length=1)
+
+
 class HTTPClientToolConfig(BaseModel):
     enabled: bool = False
+    credentials: list[HTTPClientCredentialConfig] = Field(default_factory=list)
     timeout_seconds: PositiveInt = 10
     follow_redirects: bool = False
     max_redirects: PositiveInt = 5
@@ -684,6 +714,14 @@ class HTTPClientToolConfig(BaseModel):
     spill_preview_chars: PositiveInt = 2000
     max_spill_bytes: ByteSizeValue = 5000000
     spill_subdir: str = "http_responses/tmp"
+
+    @model_validator(mode="after")
+    def _reject_duplicate_origins(self) -> HTTPClientToolConfig:
+        origins = [http_origin(item.origin) for item in self.credentials if not has_secret_references(item.origin)]
+        duplicates = sorted({origin for origin in origins if origin is not None and origins.count(origin) > 1})
+        if duplicates:
+            raise ValueError(f"[tools.http_client] credentials repeat origin(s): {', '.join(duplicates)}")
+        return self
 
 
 class TimeToolConfig(BaseModel):

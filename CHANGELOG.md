@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`[[tools.http_client.credentials]]`: authenticated `http_request` calls without exposing the secret.** Each entry
+  binds headers (which accept `${secret:NAME}`) to one origin, and the tool adds them only to requests for exactly
+  that origin. The model never sees the values or picks the destination, so a prompt-injected request to an echo or
+  attacker endpoint does not carry them. A credentialed request never follows redirects and is rejected if the model
+  sets a bound header or URL credentials itself.
+
 ### Fixed
 
 - **ChatGPT Codex: a second Codex client no longer fails with `token refresh failed: 401` until a restart.** Each

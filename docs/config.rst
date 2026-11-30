@@ -290,11 +290,31 @@ Vault
 An optional encrypted store for credentials, unlocked once at startup. Needs the ``vault`` extra
 (``poetry install --extras vault``). Secrets are written with ``minibot vault edit`` (see
 :doc:`cli`) and bound to a destination in configuration — ``[[tools.mcp.servers]] auth_secret``
-names a vault entry that the MCP client sends as its own ``Authorization`` header. The LLM can
+names a vault entry that the MCP client sends as its own ``Authorization`` header, and
+``[[tools.http_client.credentials]]`` binds headers to one origin for ``http_request``. The LLM can
 list secret *names* and nothing more; there is no tool that reads a value and no ``secret://``
 substitution it can write into a tool argument. See :doc:`security` for the threat model.
 
 .. autoclass:: minibot.adapters.config.schema.VaultConfig
+   :no-members:
+
+``[[tools.http_client.credentials]]`` adds headers to every ``http_request`` sent to exactly one origin
+(``scheme://host[:port]``; scheme and host compare case-insensitively and a default port may be
+omitted). The model never sees the values and cannot choose where they go: it only learns from the
+tool description which origins are authenticated. A request to such an origin never follows
+redirects, and is rejected if the model sets one of the bound headers itself or puts credentials in
+the URL. Origins must be unique.
+
+.. code-block:: toml
+
+   [[tools.http_client.credentials]]
+   origin = "https://api.github.com"
+   headers = { Authorization = "Bearer ${secret:GITHUB_TOKEN}" }
+
+The origin itself is trusted: an endpoint on it that echoes request headers back would show the
+token to the model.
+
+.. autoclass:: minibot.adapters.config.schema.HTTPClientCredentialConfig
    :no-members:
 
 HTTP server
@@ -365,7 +385,7 @@ Tool Configuration
      - ``enabled``, ``sqlite_url``, ``default_limit``, ``max_limit``
    * - ``[tools.http_client]``
      - ``HTTPClientToolConfig``
-     - ``enabled``, ``timeout_seconds``, ``max_bytes``, ``max_parse_bytes``, ``response_processing_mode`` (``auto``/``compact``/``text``/``none``), ``max_chars``, spillover settings, ``follow_redirects`` (default ``false``: a redirect response is returned as-is) and ``max_redirects`` (default ``5``). A chunked response is read only up to the largest of ``max_bytes``, ``max_parse_bytes`` and the spill ceiling; the whole request, body included, is bounded to three times ``timeout_seconds``. A response with a ``Content-Length`` is still read in full by the HTTP client before the cap applies
+     - ``enabled``, ``timeout_seconds``, ``max_bytes``, ``max_parse_bytes``, ``response_processing_mode`` (``auto``/``compact``/``text``/``none``), ``max_chars``, spillover settings, ``follow_redirects`` (default ``false``: a redirect response is returned as-is) and ``max_redirects`` (default ``5``), ``credentials`` (default empty; see below). A chunked response is read only up to the largest of ``max_bytes``, ``max_parse_bytes`` and the spill ceiling; the whole request, body included, is bounded to three times ``timeout_seconds``. A response with a ``Content-Length`` is still read in full by the HTTP client before the cap applies
    * - ``[tools.time]``
      - ``TimeToolConfig``
      - ``enabled``, ``default_format``

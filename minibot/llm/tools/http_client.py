@@ -21,6 +21,7 @@ from minibot.llm.services.tool_executor import tool_failure_signature
 from minibot.llm.tools.base import ToolBinding, ToolContext
 from minibot.llm.tools.schema_utils import nullable_string, strict_object
 from minibot.shared.html_compact import html_to_compact
+from minibot.shared.http_origin import http_origin
 
 _SUPPORTED_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
 _TOTAL_TIMEOUT_FACTOR = 3
@@ -59,6 +60,9 @@ class HTTPClientTool:
     - ``max_parse_bytes`` — how much HTML is decoded before compacting.
     - ``max_chars`` — inline body character cap (falls back to ``max_bytes``).
     - ``spill_to_managed_file``, ``spill_after_chars``, ``spill_preview_chars``, ``max_spill_bytes``.
+    - ``credentials`` — headers added only to requests whose origin matches exactly. The model never
+      sees or chooses them; such a request never follows redirects and may not set those headers or
+      put credentials in the URL itself.
     """
 
     def __init__(self, config: HTTPClientToolConfig, storage: FileStorage | None = None) -> None:
@@ -66,14 +70,22 @@ class HTTPClientTool:
         self._storage = storage
         self._logger = logging.getLogger("minibot.http_tool")
         self._client = aiosonic.HTTPClient()
+        self._credentials = {
+            origin: item.headers for item in config.credentials if (origin := http_origin(item.origin)) is not None
+        }
 
     def bindings(self) -> list[ToolBinding]:
-        return [ToolBinding(tool=_http_tool_schema(), handler=self._handle_request)]
+        return [ToolBinding(tool=_http_tool_schema(sorted(self._credentials)), handler=self._handle_request)]
 
     async def _handle_request(self, payload: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         method = self._coerce_method(payload.get("method", "GET"))
         url = self._coerce_url(payload.get("url"))
         headers = self._coerce_headers(payload.get("headers"))
+        follow = self._config.follow_redirects
+        credential_headers = self._credentials.get(http_origin(url))
+        if credential_headers:
+            headers = _with_credentials(url, headers, credential_headers)
+            follow = False
         body, json_payload = self._coerce_body(payload)
         timeouts = Timeouts(
             sock_connect=self._config.timeout_seconds,
@@ -83,7 +95,7 @@ class HTTPClientTool:
         request_kwargs: dict[str, Any] = {
             "headers": headers,
             "timeouts": timeouts,
-            "follow": self._config.follow_redirects,
+            "follow": follow,
             "max_redirects": self._config.max_redirects,
         }
         if json_payload is not None:
@@ -291,15 +303,32 @@ class HTTPClientTool:
         return self._config.max_chars or self._config.max_bytes
 
 
-def _http_tool_schema() -> Tool:
+def _with_credentials(url: str, headers: dict[str, str] | None, credentials: dict[str, str]) -> dict[str, str]:
+    if urlparse(url).username is not None:
+        raise ValueError("this origin is authenticated automatically; remove the credentials from the url")
+    bound = {name.lower() for name in credentials}
+    clashing = sorted(name for name in headers or {} if name.lower() in bound)
+    if clashing:
+        raise ValueError(f"this origin is authenticated automatically; do not set {', '.join(clashing)}")
+    return {**(headers or {}), **credentials}
+
+
+def _http_tool_schema(authenticated_origins: list[str]) -> Tool:
+    description = (
+        "Fetch an HTTP or HTTPS resource. "
+        "Returns status, headers, body, truncated, truncated_chars, processor_used, and content_type. "
+        "When a large response is spilled to managed storage, body is a preview and body_notice, "
+        "body_file_path, body_file_absolute_path, and body_file_bytes_written identify the created temp file."
+    )
+    if authenticated_origins:
+        description += (
+            " Requests to these origins are authenticated automatically; do not add auth headers for them: "
+            + ", ".join(authenticated_origins)
+            + "."
+        )
     return Tool(
         name="http_request",
-        description=(
-            "Fetch an HTTP or HTTPS resource. "
-            "Returns status, headers, body, truncated, truncated_chars, processor_used, and content_type. "
-            "When a large response is spilled to managed storage, body is a preview and body_notice, "
-            "body_file_path, body_file_absolute_path, and body_file_bytes_written identify the created temp file."
-        ),
+        description=description,
         parameters=strict_object(
             properties={
                 "method": {

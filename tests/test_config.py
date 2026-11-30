@@ -538,3 +538,41 @@ def test_decision_config_is_off_by_default_and_requires_a_key_when_enabled() -> 
 def test_removed_tool_names_are_rejected(data: dict, name: str) -> None:
     with pytest.raises(ValueError, match=f"'{name}' tool was removed"):
         Settings.from_dict(data)
+
+
+def test_configurator_keeps_http_client_credentials_when_toggling_the_tool() -> None:
+    document = tomlkit.parse(
+        """
+[tools.http_client]
+enabled = false
+
+[[tools.http_client.credentials]]
+origin = "https://api.github.com"
+headers = { Authorization = "Bearer ${secret:github}" }
+"""
+    )
+
+    _set_value(document, ("tools", "http_client", "enabled"), True)
+
+    raw_config = tomllib.loads(tomlkit.dumps(document))
+    credential = raw_config["tools"]["http_client"]["credentials"][0]
+    assert credential == {"origin": "https://api.github.com", "headers": {"Authorization": "Bearer ${secret:github}"}}
+    assert Settings.from_dict(raw_config).tools.http_client.enabled is True
+
+
+@pytest.mark.parametrize(
+    "credentials",
+    [
+        [{"origin": "https://api.github.com/repos", "headers": {"Authorization": "x"}}],
+        [{"origin": "https://user@api.github.com", "headers": {"Authorization": "x"}}],
+        [{"origin": "ftp://api.github.com", "headers": {"Authorization": "x"}}],
+        [{"origin": "https://api.github.com", "headers": {}}],
+        [
+            {"origin": "https://api.github.com", "headers": {"Authorization": "x"}},
+            {"origin": "HTTPS://API.github.com:443/", "headers": {"Authorization": "y"}},
+        ],
+    ],
+)
+def test_http_client_credentials_reject_ambiguous_origins(credentials: list[dict[str, object]]) -> None:
+    with pytest.raises(ValueError):
+        Settings.from_dict({"tools": {"http_client": {"credentials": credentials}}})
