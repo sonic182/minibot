@@ -682,7 +682,15 @@ async def test_credentials_disable_redirect_following(echo_server: str) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("override", [{"headers": {"AUTHORIZATION": "Bearer mine"}}, {"userinfo": "user:pw@"}])
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"headers": {"AUTHORIZATION": "Bearer mine"}},
+        {"headers": {"host": "evil.example"}},
+        {"headers": {"Transfer-Encoding": "chunked"}},
+        {"userinfo": "user:pw@"},
+    ],
+)
 async def test_model_cannot_override_bound_credentials(echo_server: str, override: dict[str, Any]) -> None:
     tool = _credential_tool(echo_server)
     url = echo_server.replace("http://", f"http://{override.get('userinfo', '')}") + "/"

@@ -571,6 +571,11 @@ headers = { Authorization = "Bearer ${secret:github}" }
             {"origin": "https://api.github.com", "headers": {"Authorization": "x"}},
             {"origin": "HTTPS://API.github.com:443/", "headers": {"Authorization": "y"}},
         ],
+        [{"origin": "http://api.github.com", "headers": {"Authorization": "x"}}],
+        [{"origin": "https://*.github.com", "headers": {"Authorization": "x"}}],
+        [{"origin": "https://api.github.com", "headers": {"Host": "x"}}],
+        [{"origin": "https://api.github.com", "headers": {"Authorization:": "x"}}],
+        [{"origin": "https://api.github.com", "headers": {"Authorization": "x", "authorization": "y"}}],
     ],
 )
 def test_http_client_credentials_reject_ambiguous_origins(credentials: list[dict[str, object]]) -> None:

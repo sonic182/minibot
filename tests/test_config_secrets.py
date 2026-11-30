@@ -78,3 +78,15 @@ def test_http_client_credential_headers_resolve_from_the_vault(tmp_path: Path) -
     settings = Settings.from_dict(data, vault.as_mapping())
 
     assert settings.tools.http_client.credentials[0].headers == {"Authorization": "Bearer ghp_real"}
+
+
+def test_config_errors_never_echo_resolved_secrets(tmp_path: Path) -> None:
+    vault = _unlocked_vault(tmp_path, {"github": "ghp_real_secret_value"})
+    credential = {"origin": "https://api.github.com", "headers": {"Authorization": "Bearer ${secret:github}"}}
+    data = {"tools": {"http_client": {"credentials": [credential, credential]}}}
+
+    with pytest.raises(ValueError) as error:
+        Settings.from_dict(data, vault.as_mapping())
+
+    assert "repeat origin" in str(error.value)
+    assert "secret_value" not in str(error.value)

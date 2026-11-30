@@ -370,10 +370,6 @@ timeout_seconds = 30
 # Redirects come back as-is (status 3xx) unless follow_redirects is on.
 follow_redirects = false
 max_redirects = 5
-# Headers added only to requests for exactly this origin (never followed through a redirect).
-# [[tools.http_client.credentials]]
-# origin = "https://api.github.com"
-# headers = { Authorization = "Bearer ${secret:GITHUB_TOKEN}" }
 max_bytes = "16KB"
 # HTML-only parse budget: how much markup is decoded before it is compacted.
 max_parse_bytes = "2MB"
@@ -392,6 +388,11 @@ spill_after_chars = 16000
 spill_preview_chars = 2000
 max_spill_bytes = "5MB"
 spill_subdir = "http_responses/tmp"
+
+# Headers added only to requests for exactly this origin (never followed through a redirect).
+# [[tools.http_client.credentials]]
+# origin = "https://api.github.com"
+# headers = { Authorization = "Bearer ${secret:GITHUB_TOKEN}" }
 
 # Managed file workspace tools.
 [tools.file_storage]

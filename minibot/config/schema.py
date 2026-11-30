@@ -23,7 +23,7 @@ from pydantic import (
 )
 
 from minibot.config.environment import expand_environment, expand_secrets, has_secret_references
-from minibot.shared.http_origin import http_origin
+from minibot.shared.http_auth import http_origin, is_header_name, is_loopback_host, is_reserved_header, is_valid_host
 
 _BYTE_SIZE_ADAPTER = TypeAdapter(ByteSize)
 
@@ -676,13 +676,28 @@ def _check_origin(value: str) -> str:
     parts = urlsplit(value)
     if (
         http_origin(value) is None
+        or not is_valid_host(parts.hostname or "")
         or parts.username is not None
         or parts.path not in {"", "/"}
         or parts.query
         or parts.fragment
     ):
         raise ValueError(f"origin must be scheme://host[:port] with no path, query or credentials, got {value!r}")
+    if parts.scheme.lower() != "https" and not is_loopback_host(parts.hostname or ""):
+        raise ValueError(f"origin must use https (plain http is allowed only for loopback hosts), got {value!r}")
     return value
+
+
+def _check_credential_headers(headers: dict[str, str]) -> dict[str, str]:
+    names = [name.lower() for name in headers]
+    for name in headers:
+        if not is_header_name(name):
+            raise ValueError(f"invalid header name {name!r}")
+        if is_reserved_header(name):
+            raise ValueError(f"header {name!r} sets routing or framing and cannot be bound to an origin")
+    if len(set(names)) != len(names):
+        raise ValueError("header names repeat (they are case-insensitive)")
+    return headers
 
 
 class HTTPClientCredentialConfig(BaseModel):
@@ -695,7 +710,7 @@ class HTTPClientCredentialConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     origin: Annotated[str, AfterValidator(_check_origin)]
-    headers: dict[str, str] = Field(min_length=1)
+    headers: Annotated[dict[str, str], Field(min_length=1), AfterValidator(_check_credential_headers)]
 
 
 class HTTPClientToolConfig(BaseModel):
@@ -1415,7 +1430,8 @@ class Settings(BaseModel):
     http: HTTPServerConfig = HTTPServerConfig()
     extensions: ExtensionsConfig = ExtensionsConfig()
 
-    model_config = ConfigDict(extra="forbid")
+    # Values are validated after ${secret:} expansion, so an error must never echo its input.
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     @model_validator(mode="after")
     def _validate_provider_api_formats(self) -> Settings:

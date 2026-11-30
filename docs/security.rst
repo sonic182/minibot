@@ -89,8 +89,11 @@ attacker-chosen destination without the model ever seeing its value.
 
 ``http_request`` can still call authenticated APIs: ``[[tools.http_client.credentials]]`` binds
 headers to one origin in configuration, and the tool adds them only to requests for exactly that
-origin, never follows a redirect from it, and refuses a request that sets those headers or URL
-credentials itself. The destination is fixed by the operator, not the model. What remains is trust
+origin over ``https`` (or loopback), never follows a redirect from it, and refuses a request that
+sets those headers, URL credentials, or a routing or framing header itself: a model-chosen ``Host``
+or ``X-Forwarded-Host`` would let a shared edge (CDN, ingress, multi-vhost proxy) route the token to
+another backend, and a model-chosen ``Transfer-Encoding`` could smuggle a request on the pooled
+connection and capture the next credentialed one. The destination is fixed by the operator, not the model. What remains is trust
 in that origin: if it has an endpoint that reflects request headers, the model can read the token
 there, so bind only origins you trust that way.
 

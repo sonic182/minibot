@@ -300,10 +300,14 @@ substitution it can write into a tool argument. See :doc:`security` for the thre
 
 ``[[tools.http_client.credentials]]`` adds headers to every ``http_request`` sent to exactly one origin
 (``scheme://host[:port]``; scheme and host compare case-insensitively and a default port may be
-omitted). The model never sees the values and cannot choose where they go: it only learns from the
-tool description which origins are authenticated. A request to such an origin never follows
-redirects, and is rejected if the model sets one of the bound headers itself or puts credentials in
-the URL. Origins must be unique.
+omitted). The origin must use ``https``; plain ``http`` is accepted only for loopback hosts. The
+model never sees the values and cannot choose where they go: it only learns from the tool
+description which origins are authenticated. A request to such an origin never follows redirects,
+and is rejected if the model sets one of the bound headers itself, a routing or framing header
+(``Host``, ``Forwarded``, ``X-Forwarded-*``, ``Proxy-*``, ``Transfer-Encoding``, ``Content-Length``,
+``Connection``, ``Keep-Alive``, ``TE``, ``Trailer``, ``Upgrade``), or credentials in the URL.
+Origins must be unique, and the bound headers cannot be routing or framing headers either.
+Configuration errors never echo the offending value, since it may be a resolved secret.
 
 .. code-block:: toml
 

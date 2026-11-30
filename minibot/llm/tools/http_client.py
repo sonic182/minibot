@@ -21,7 +21,7 @@ from minibot.llm.services.tool_executor import tool_failure_signature
 from minibot.llm.tools.base import ToolBinding, ToolContext
 from minibot.llm.tools.schema_utils import nullable_string, strict_object
 from minibot.shared.html_compact import html_to_compact
-from minibot.shared.http_origin import http_origin
+from minibot.shared.http_auth import http_origin, is_reserved_header
 
 _SUPPORTED_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
 _TOTAL_TIMEOUT_FACTOR = 3
@@ -61,8 +61,9 @@ class HTTPClientTool:
     - ``max_chars`` — inline body character cap (falls back to ``max_bytes``).
     - ``spill_to_managed_file``, ``spill_after_chars``, ``spill_preview_chars``, ``max_spill_bytes``.
     - ``credentials`` — headers added only to requests whose origin matches exactly. The model never
-      sees or chooses them; such a request never follows redirects and may not set those headers or
-      put credentials in the URL itself.
+      sees or chooses them; such a request never follows redirects and may not set those headers, routing
+      or framing headers (``Host``, ``Forwarded``, ``X-Forwarded-*``, ``Transfer-Encoding``, ...), or
+      credentials in the URL.
     """
 
     def __init__(self, config: HTTPClientToolConfig, storage: FileStorage | None = None) -> None:
@@ -310,6 +311,9 @@ def _with_credentials(url: str, headers: dict[str, str] | None, credentials: dic
     clashing = sorted(name for name in headers or {} if name.lower() in bound)
     if clashing:
         raise ValueError(f"this origin is authenticated automatically; do not set {', '.join(clashing)}")
+    reserved = sorted(name for name in headers or {} if is_reserved_header(name))
+    if reserved:
+        raise ValueError(f"routing and framing headers are not allowed on this origin: {', '.join(reserved)}")
     return {**(headers or {}), **credentials}
 
 
