@@ -23,6 +23,7 @@ from pydantic import (
 )
 
 from minibot.config.environment import expand_environment, expand_secrets, has_secret_references
+from minibot.shared.http_auth import http_origin, is_header_name, is_loopback_host, is_reserved_header, is_valid_host
 
 _BYTE_SIZE_ADAPTER = TypeAdapter(ByteSize)
 
@@ -669,8 +670,52 @@ class KeyValueMemoryConfig(BaseModel):
         return data
 
 
+def _check_origin(value: str) -> str:
+    if has_secret_references(value):
+        return value
+    parts = urlsplit(value)
+    if (
+        http_origin(value) is None
+        or not is_valid_host(parts.hostname or "")
+        or parts.username is not None
+        or parts.path not in {"", "/"}
+        or parts.query
+        or parts.fragment
+    ):
+        raise ValueError("origin must be scheme://host[:port] with an ASCII host and no path, query or credentials")
+    if parts.scheme.lower() != "https" and not is_loopback_host(parts.hostname or ""):
+        raise ValueError("origin must use https (plain http is allowed only for loopback hosts)")
+    return value
+
+
+def _check_credential_headers(headers: dict[str, str]) -> dict[str, str]:
+    names = [name.lower() for name in headers]
+    for name in headers:
+        if not is_header_name(name):
+            raise ValueError(f"invalid header name {name!r}")
+        if is_reserved_header(name):
+            raise ValueError(f"header {name!r} sets routing or framing and cannot be bound to an origin")
+    if len(set(names)) != len(names):
+        raise ValueError("header names repeat (they are case-insensitive)")
+    return headers
+
+
+class HTTPClientCredentialConfig(BaseModel):
+    """Headers the ``http_request`` tool adds to requests sent to one origin.
+
+    - ``origin`` — ``scheme://host[:port]``; only a request to exactly this origin gets the headers.
+    - ``headers`` — header name to value. Accepts ``${secret:NAME}``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    origin: Annotated[str, AfterValidator(_check_origin)]
+    headers: Annotated[dict[str, str], Field(min_length=1), AfterValidator(_check_credential_headers)]
+
+
 class HTTPClientToolConfig(BaseModel):
     enabled: bool = False
+    credentials: list[HTTPClientCredentialConfig] = Field(default_factory=list)
     timeout_seconds: PositiveInt = 10
     follow_redirects: bool = False
     max_redirects: PositiveInt = 5
@@ -684,6 +729,20 @@ class HTTPClientToolConfig(BaseModel):
     spill_preview_chars: PositiveInt = 2000
     max_spill_bytes: ByteSizeValue = 5000000
     spill_subdir: str = "http_responses/tmp"
+
+    @model_validator(mode="after")
+    def _reject_duplicate_origins(self) -> HTTPClientToolConfig:
+        seen: dict[str, int] = {}
+        for index, item in enumerate(self.credentials):
+            origin = None if has_secret_references(item.origin) else http_origin(item.origin)
+            if origin is None:
+                continue
+            if origin in seen:
+                raise ValueError(
+                    f"[tools.http_client] credentials[{seen[origin]}] and credentials[{index}] repeat an origin"
+                )
+            seen[origin] = index
+        return self
 
 
 class TimeToolConfig(BaseModel):
@@ -1377,7 +1436,8 @@ class Settings(BaseModel):
     http: HTTPServerConfig = HTTPServerConfig()
     extensions: ExtensionsConfig = ExtensionsConfig()
 
-    model_config = ConfigDict(extra="forbid")
+    # Values are validated after ${secret:} expansion, so an error must never echo its input.
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     @model_validator(mode="after")
     def _validate_provider_api_formats(self) -> Settings:

@@ -290,11 +290,38 @@ Vault
 An optional encrypted store for credentials, unlocked once at startup. Needs the ``vault`` extra
 (``poetry install --extras vault``). Secrets are written with ``minibot vault edit`` (see
 :doc:`cli`) and bound to a destination in configuration — ``[[tools.mcp.servers]] auth_secret``
-names a vault entry that the MCP client sends as its own ``Authorization`` header. The LLM can
+names a vault entry that the MCP client sends as its own ``Authorization`` header, and
+``[[tools.http_client.credentials]]`` binds headers to one origin for ``http_request``. The LLM can
 list secret *names* and nothing more; there is no tool that reads a value and no ``secret://``
 substitution it can write into a tool argument. See :doc:`security` for the threat model.
 
 .. autoclass:: minibot.adapters.config.schema.VaultConfig
+   :no-members:
+
+``[[tools.http_client.credentials]]`` adds headers to every ``http_request`` sent to exactly one origin
+(``scheme://host[:port]``; scheme and host compare case-insensitively and a default port may be
+omitted). The host must be an IP or an ASCII DNS name (write IDN hosts in punycode; underscores are
+rejected). The origin must use ``https``; plain ``http`` is accepted only for loopback hosts. The
+model never sees the values and cannot choose where they go: it only learns from the tool
+description which origins are authenticated. A request to such an origin never follows redirects,
+and is rejected if the model sets one of the bound headers itself, a routing or framing header
+(``Host``, ``Forwarded``, ``X-Forwarded-*``, ``X-Host``, ``X-Original-Host``, ``X-Original-URL``,
+``X-Rewrite-URL``, ``Proxy-*``, ``Transfer-Encoding``, ``Content-Length``, ``Connection``,
+``Keep-Alive``, ``TE``, ``Trailer``, ``Upgrade``), or credentials in the URL. Origins must be
+unique, and the bound headers cannot be routing or framing headers either. Validation errors do
+not echo the raw input value, and the origin errors leave the origin out, since it may be a
+resolved secret.
+
+.. code-block:: toml
+
+   [[tools.http_client.credentials]]
+   origin = "https://api.github.com"
+   headers = { Authorization = "Bearer ${secret:GITHUB_TOKEN}" }
+
+The origin itself is trusted: an endpoint on it that echoes request headers back would show the
+token to the model.
+
+.. autoclass:: minibot.adapters.config.schema.HTTPClientCredentialConfig
    :no-members:
 
 HTTP server
@@ -365,7 +392,7 @@ Tool Configuration
      - ``enabled``, ``sqlite_url``, ``default_limit``, ``max_limit``
    * - ``[tools.http_client]``
      - ``HTTPClientToolConfig``
-     - ``enabled``, ``timeout_seconds``, ``max_bytes``, ``max_parse_bytes``, ``response_processing_mode`` (``auto``/``compact``/``text``/``none``), ``max_chars``, spillover settings, ``follow_redirects`` (default ``false``: a redirect response is returned as-is) and ``max_redirects`` (default ``5``). A chunked response is read only up to the largest of ``max_bytes``, ``max_parse_bytes`` and the spill ceiling; the whole request, body included, is bounded to three times ``timeout_seconds``. A response with a ``Content-Length`` is still read in full by the HTTP client before the cap applies
+     - ``enabled``, ``timeout_seconds``, ``max_bytes``, ``max_parse_bytes``, ``response_processing_mode`` (``auto``/``compact``/``text``/``none``), ``max_chars``, spillover settings, ``follow_redirects`` (default ``false``: a redirect response is returned as-is) and ``max_redirects`` (default ``5``), ``credentials`` (default empty; see below). A chunked response is read only up to the largest of ``max_bytes``, ``max_parse_bytes`` and the spill ceiling; the whole request, body included, is bounded to three times ``timeout_seconds``. A response with a ``Content-Length`` is still read in full by the HTTP client before the cap applies
    * - ``[tools.time]``
      - ``TimeToolConfig``
      - ``enabled``, ``default_format``
