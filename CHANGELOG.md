@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-01
+
 ### Added
 
 - **`[[tools.http_client.credentials]]`: authenticated `http_request` calls without exposing the secret.** Each entry
@@ -1640,7 +1642,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - First release.
 
-[Unreleased]: https://github.com/sonic182/minibot/compare/0.36.1...HEAD
+[Unreleased]: https://github.com/sonic182/minibot/compare/0.37.0...HEAD
+[0.37.0]: https://github.com/sonic182/minibot/compare/0.36.1..0.37.0
 [0.36.1]: https://github.com/sonic182/minibot/compare/0.36.0..0.36.1
 [0.36.0]: https://github.com/sonic182/minibot/compare/0.35.0..0.36.0
 [0.35.0]: https://github.com/sonic182/minibot/compare/0.34.0..0.35.0
