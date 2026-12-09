@@ -4,7 +4,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from minibot.app.response_parser import extract_pre_response_meta
@@ -20,6 +20,7 @@ from minibot.core.events import ReasoningEvent
 from minibot.core.tasks import TaskStopReason
 from minibot.core.tools import ToolContext
 from minibot.llm.provider_factory import LLMClient
+from minibot.llm.services.models import ToolExecutionRecord
 from minibot.llm.services.reasoning_replay import reasoning_text_from_message
 from minibot.llm.services.runtime_compaction import RuntimeCompactor
 from minibot.llm.services.runtime_message_renderer import RuntimeMessageRenderer
@@ -53,6 +54,22 @@ _REPEATED_FAILURE_NUDGE = (
     "cannot succeed. Do not retry it. Carry on with whatever else the task needs, and state this "
     "unresolved failure plainly in your final answer so the person can decide what to do about it."
 )
+
+
+def _budget_note(
+    *,
+    step: int,
+    limits: RuntimeLimits,
+    tool_calls_count: int,
+    elapsed_seconds: float,
+) -> str:
+    parts = []
+    if limits.max_steps is not None:
+        parts.append(f"next iteration {step + 2}/{limits.max_steps}")
+    if limits.max_tool_calls is not None:
+        parts.append(f"tool calls {tool_calls_count}/{limits.max_tool_calls}")
+    parts.append(f"{round(elapsed_seconds)}s of {limits.timeout_seconds}s")
+    return f"[budget] {', '.join(parts)}"
 
 
 def _continue_after_compaction_message() -> AgentMessage:
@@ -157,6 +174,7 @@ class AgentRuntime:
         truncated_tool_call_count = 0
         pseudo_nudge_count = 0
 
+        run_started_at = time.monotonic()
         async with asyncio.timeout(self._limits.timeout_seconds):
             while True:
                 if self._limits.max_steps is not None and step >= self._limits.max_steps:
@@ -501,7 +519,43 @@ class AgentRuntime:
                         provider_tool_calls=provider_tool_calls,
                         stop_reason=TaskStopReason.REPEATED_ITERATION,
                     )
+                if self._limits.show_budget and executions:
+                    note = _budget_note(
+                        step=step,
+                        limits=self._limits,
+                        tool_calls_count=tool_calls_count,
+                        elapsed_seconds=time.monotonic() - run_started_at,
+                    )
+                    self._append_budget_note(
+                        state,
+                        executions[-1],
+                        note,
+                        responses_followup_messages if use_responses_followup else None,
+                        len(executions) - 1,
+                    )
                 step += 1
+
+    @staticmethod
+    def _append_budget_note(
+        state: AgentState,
+        execution: ToolExecutionRecord,
+        note: str,
+        followup_messages: list[dict[str, Any]] | None,
+        followup_index: int,
+    ) -> None:
+        for index in range(len(state.messages) - 1, -1, -1):
+            message = state.messages[index]
+            if message.role == "tool" and message.tool_call_id == execution.call_id:
+                note_part = MessagePart(type="text", text=note)
+                state.messages[index] = replace(message, content=[*message.content, note_part])
+                break
+        if followup_messages is None:
+            return
+        payload = dict(execution.message_payload)
+        for key in ("content", "output"):
+            if isinstance(payload.get(key), str):
+                payload[key] = f"{payload[key]}\n{note}"
+        followup_messages[followup_index] = payload
 
     def _log_steering(self, step: int, count: int) -> None:
         self._logger.info("agent runtime folded new user messages into the turn", extra={"step": step, "count": count})

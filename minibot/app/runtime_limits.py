@@ -19,10 +19,12 @@ def build_runtime_limits(
     llm_client: Any,
     timeout_seconds: int,
     min_timeout_seconds: int,
+    show_budget: bool = True,
 ) -> RuntimeLimits:
     max_tool_iterations = max_tool_iterations_from_client(llm_client)
     return RuntimeLimits(
         max_steps=max_tool_iterations,
         max_tool_calls=max(12, max_tool_iterations * 2),
         timeout_seconds=max(min_timeout_seconds, int(timeout_seconds)),
+        show_budget=show_budget,
     )

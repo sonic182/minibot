@@ -327,6 +327,7 @@ async def run_agent_loop(
                 max_steps=limits.max_steps,
                 max_tool_calls=limits.max_tool_calls,
                 timeout_seconds=limits.timeout_seconds,
+                show_budget=settings.runtime.show_run_budget,
             ),
             allowed_append_message_tools=[],
             allow_system_inserts=False,

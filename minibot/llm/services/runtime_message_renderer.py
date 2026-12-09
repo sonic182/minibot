@@ -241,4 +241,7 @@ class RuntimeMessageRenderer:
             return parts[0].text
         if len(parts) == 1 and parts[0].type == "json":
             return json.dumps(parts[0].value, ensure_ascii=True, default=str)
+        if len(parts) > 1 and parts[0].type == "json" and all(part.type == "text" for part in parts[1:]):
+            notes = "\n".join(part.text or "" for part in parts[1:])
+            return f"{json.dumps(parts[0].value, ensure_ascii=True, default=str)}\n{notes}"
         return json.dumps([part.to_dict() for part in parts], ensure_ascii=True, default=str)

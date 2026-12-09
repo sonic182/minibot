@@ -213,7 +213,9 @@ async def test_runtime_resends_response_tool_history_for_stateless_responses_pro
         is_responses_provider=True,
     )
 
-    result = await _runtime(llm_client).run(state=_ping_state(), tool_context=ToolContext(owner_id="1"))
+    result = await _runtime(llm_client, limits=RuntimeLimits(show_budget=False)).run(
+        state=_ping_state(), tool_context=ToolContext(owner_id="1")
+    )
 
     assert result.payload == "done"
     follow_up = llm_client.complete_once_kwargs[1]
@@ -231,7 +233,9 @@ async def test_runtime_sends_only_tool_output_for_stateful_responses_provider() 
         responses_state_mode="previous_response_id",
     )
 
-    result = await _runtime(llm_client).run(state=_ping_state(), tool_context=ToolContext(owner_id="1"))
+    result = await _runtime(llm_client, limits=RuntimeLimits(show_budget=False)).run(
+        state=_ping_state(), tool_context=ToolContext(owner_id="1")
+    )
 
     assert result.payload == "done"
     follow_up = llm_client.complete_once_kwargs[1]
@@ -691,3 +695,41 @@ async def test_runtime_keeps_the_final_answer_when_no_step_is_left_for_a_late_me
     assert result.payload == "answer"
     assert result.stop_reason == TaskStopReason.COMPLETED
     assert turn_input.pending == ["only Madrid"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("show_budget", [True, False])
+async def test_runtime_appends_budget_note_to_latest_tool_result(show_budget: bool) -> None:
+    llm_client = _StubRuntimeLLMClient(
+        steps=[_tool_step(_http_tool_call(), "resp-1"), _final_step("resp-2")],
+        executions=[[_http_record(content='{"status": 200}')]],
+    )
+    limits = RuntimeLimits(max_steps=60, timeout_seconds=420, show_budget=show_budget)
+
+    await _runtime(llm_client, limits=limits).run(state=_ping_state(), tool_context=ToolContext(owner_id="1"))
+
+    tool_message = next(m for m in llm_client.complete_once_kwargs[1]["messages"] if m["role"] == "tool")
+    if show_budget:
+        assert tool_message["content"].startswith(
+            '{"status": 200, "body": "ok"}\n[budget] next iteration 2/60, tool calls 1/12, '
+        )
+        assert tool_message["content"].endswith("s of 420s")
+    else:
+        assert "[budget]" not in tool_message["content"]
+
+
+@pytest.mark.asyncio
+async def test_runtime_appends_budget_note_to_followup_payload_for_stateful_responses_provider() -> None:
+    llm_client = _StubRuntimeLLMClient(
+        steps=[_tool_step(_http_tool_call(), "resp-1"), _final_step("resp-2")],
+        executions=[[_responses_record()]],
+        is_responses_provider=True,
+        responses_state_mode="previous_response_id",
+    )
+
+    await _runtime(llm_client, limits=RuntimeLimits(max_steps=2, timeout_seconds=60)).run(
+        state=_ping_state(), tool_context=ToolContext(owner_id="1")
+    )
+
+    (output,) = llm_client.complete_once_kwargs[1]["messages"]
+    assert output["output"].startswith('{"status": 200}\n[budget] next iteration 2/2, tool calls 1/12, ')

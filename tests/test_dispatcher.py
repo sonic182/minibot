@@ -97,6 +97,7 @@ class _FakeSettings:
 
     class _Runtime:
         agent_timeout_seconds = 120
+        show_run_budget = True
         owner_id = "primary"
 
     class _Orchestration:
