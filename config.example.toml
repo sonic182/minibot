@@ -5,6 +5,9 @@ log_level = "DEBUG"
 environment = "development"
 # E2E/research-heavy profile: increase agent timeout to reduce long-run failures.
 agent_timeout_seconds = 420
+# Append "[budget] iteration 12/60, 95s of 420s" to the latest tool result each loop iteration so the model
+# can pace itself. The hard limits stay as backstops.
+show_run_budget = true
 # The person this MiniBot assists. MiniBot is a personal assistant for exactly one owner, so
 # this is a constant of the deployment: it is never derived from a message or a task payload.
 # It owns long-term memory, the relation graph, scheduled jobs and the RAG corpus, on every

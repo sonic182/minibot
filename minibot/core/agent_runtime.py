@@ -93,3 +93,4 @@ class RuntimeLimits:
     max_steps: int | None = 8
     max_tool_calls: int | None = 12
     timeout_seconds: int = 60
+    show_budget: bool = True

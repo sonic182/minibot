@@ -162,6 +162,7 @@ class Dispatcher:
             max_history_tokens=settings.memory.max_history_tokens,
             notify_compaction_updates=settings.memory.notify_compaction_updates,
             agent_timeout_seconds=settings.runtime.agent_timeout_seconds,
+            show_run_budget=settings.runtime.show_run_budget,
             environment_prompt_fragment=build_environment_prompt_fragment(settings, config_path),
             tool_use_guardrail=tool_use_guardrail,
             managed_files_root=settings.tools.file_storage.root_dir if settings.tools.file_storage.enabled else None,
