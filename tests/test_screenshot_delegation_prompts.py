@@ -20,7 +20,7 @@ def test_telegram_channel_prompt_contains_attachment_handling():
     critical_phrases = [
         "attachments",
         "send_file",
-        "NEVER return base64 data",
+        "do not paste base64 data",
     ]
 
     for phrase in critical_phrases:
@@ -37,7 +37,7 @@ def test_console_channel_prompt_contains_attachment_handling():
     critical_phrases = [
         "console cannot send files",
         "report file paths in your text response",
-        "Do NOT call send_file",
+        "Do not call send_file",
         "attachments",
     ]
 
