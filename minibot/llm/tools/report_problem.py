@@ -39,6 +39,13 @@ class ReportProblemTool:
             raise ValueError("channel and chat context are required")
         text = f"Problem: {summary}" if details is None else f"Problem: {summary}\n\n{details}"
         await self._event_bus.publish(
-            OutboundEvent(response=ChannelResponse(channel=context.channel, chat_id=context.chat_id, text=text))
+            OutboundEvent(
+                response=ChannelResponse(
+                    channel=context.channel,
+                    chat_id=context.chat_id,
+                    text=text,
+                    metadata={"history_text": text},
+                )
+            )
         )
-        return {"ok": True, "reported": True, "chat_id": context.chat_id, "channel": context.channel}
+        return {"ok": True}

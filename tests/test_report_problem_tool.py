@@ -28,11 +28,12 @@ async def test_report_problem_sends_summary_and_details_to_the_run_chat() -> Non
         ToolContext(channel="telegram", chat_id=42),
     )
 
-    assert result["ok"] is True
+    assert result == {"ok": True}
     (event,) = recorder.events
     assert isinstance(event, OutboundEvent)
     assert (event.response.channel, event.response.chat_id) == ("telegram", 42)
     assert event.response.text == "Problem: Backup credentials expired\n\nThe S3 key returns 403."
+    assert event.response.metadata["history_text"] == event.response.text
 
 
 @pytest.mark.asyncio
