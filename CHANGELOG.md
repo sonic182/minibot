@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Prompt rules state their reason instead of shouting.** The browser agent and the Telegram, console and web channel prompts no longer use `CRITICAL`/`MUST`/`NEVER`/`FORBIDDEN`/`Do NOT`; each rule says what to do and why. The rules themselves are unchanged.
+
 ## [0.37.0] - 2026-12-01
 
 ### Added
