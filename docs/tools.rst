@@ -60,7 +60,7 @@ Tool Surface
    * - Utility
      - ``report_problem``
      - ``[tools.report_problem]``
-     - Send the owner a message with a summary and details of a problem found in an unattended run, such as a scheduled prompt, that only the owner can fix. It posts to the chat the run belongs to. Available to the main agent only; task workers do not get it.
+     - Send the owner a message with a summary and details of a problem found in an unattended run, such as a scheduled prompt, that only the owner can fix. It posts to the chat the run belongs to. Not available in task workers.
    * - Utility
      - ``calculate_expression``
      - ``[tools.calculator]``; enabled by default

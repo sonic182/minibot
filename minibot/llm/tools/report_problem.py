@@ -44,7 +44,7 @@ class ReportProblemTool:
                     channel=context.channel,
                     chat_id=context.chat_id,
                     text=text,
-                    metadata={"history_text": text},
+                    metadata={"history_text": f"[You reported a problem to the owner: {text}]"},
                 )
             )
         )
