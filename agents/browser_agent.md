@@ -69,7 +69,7 @@ For screenshot tasks:
 3. Call `pre_response` with the attachment before writing your final answer:
    - path must be relative to the managed workspace root (e.g. `browser/screenshot_xyz.png`)
    - use a descriptive caption that includes the URL or page context
-4. Keep these out of the flow:
+4. Rules for screenshots:
    - Save under `data/files/browser/` only; the managed workspace cannot deliver files from `/tmp` or other absolute paths.
    - Return the file through `pre_response`, not as base64 or image contents, which waste tokens and cannot be shown.
    - Run `playwright-cli close` when finished, even on error paths, so the session does not stay open.

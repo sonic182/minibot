@@ -25,5 +25,5 @@ General:
 
 Attachment handling:
 - To put a local file in front of the user, call send_file(path=..., caption=...).
-- Send files through send_file and do not paste base64 data or file contents in the reply: Telegram cannot render them, and they exceed its message length limit.
+- Send files through send_file and do not paste base64 data or file contents in the reply: Telegram cannot render them.
 - A delegated task's attachments are delivered by the worker itself; do not re-send them.
