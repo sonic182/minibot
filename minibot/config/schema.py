@@ -759,6 +759,10 @@ class WaitToolConfig(BaseModel):
     max_milliseconds: PositiveInt = 30000
 
 
+class ReportProblemToolConfig(BaseModel):
+    enabled: bool = False
+
+
 class CalculatorToolConfig(BaseModel):
     enabled: bool = True
     default_scale: PositiveInt = 28
@@ -1145,6 +1149,7 @@ class ToolsConfig(BaseModel):
     http_client: HTTPClientToolConfig = HTTPClientToolConfig()
     time: TimeToolConfig = TimeToolConfig()
     wait: WaitToolConfig = WaitToolConfig()
+    report_problem: ReportProblemToolConfig = ReportProblemToolConfig()
     calculator: CalculatorToolConfig = CalculatorToolConfig()
     python_exec: PythonExecToolConfig = PythonExecToolConfig()
     bash: BashToolConfig = BashToolConfig()

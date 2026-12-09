@@ -467,6 +467,10 @@ timeout_seconds = 30
 enabled = false
 max_milliseconds = 30000
 
+# Tool that sends the owner a message about a problem found in an unattended run (a scheduled prompt).
+[tools.report_problem]
+enabled = false
+
 # Built-in calculator tool.
 [tools.calculator]
 enabled = true

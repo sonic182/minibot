@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The model sees its run budget.** The agent loop appends `[budget] iteration 12/60, 95s of 420s` to the latest
   tool result on every iteration, for the main agent and task workers, so it can pace itself instead of hitting a
   hidden cutoff. The hard limits are unchanged. Set `[runtime] show_run_budget = false` to turn it off.
+- **`report_problem` tool for unattended runs.** With `[tools.report_problem] enabled = true`, the agent can message the owner in the chat of a scheduled prompt about a problem only the owner can fix (a missing file, a broken credential), instead of leaving it in the logs. Off by default; not available in task workers.
+
+### Changed
+
+- **Prompt rules state their reason instead of shouting.** The browser agent and the Telegram, console and web channel prompts no longer use `CRITICAL`/`MUST`/`NEVER`/`FORBIDDEN`/`Do NOT`; each rule says what to do and why. The rules themselves are unchanged.
 
 ## [0.37.0] - 2026-12-01
 
