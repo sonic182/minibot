@@ -83,11 +83,13 @@ def pending_tool_result(messages: Sequence[dict[str, Any]]) -> Any:
     content = messages[-1].get("content")
     if not isinstance(content, str):
         return content
+    text = content.strip()
     try:
-        value = json.JSONDecoder().raw_decode(content.lstrip())[0]
+        value, end = json.JSONDecoder().raw_decode(text)
     except json.JSONDecodeError:
         return content
-    return value if isinstance(value, dict | list) else content
+    rest = text[end:]
+    return value if not rest or rest.startswith("\n[") else content
 
 
 def call(tool_name: str, **arguments: Any) -> dict[str, Any]:
