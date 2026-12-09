@@ -710,7 +710,9 @@ async def test_runtime_appends_budget_note_to_latest_tool_result(show_budget: bo
 
     tool_message = next(m for m in llm_client.complete_once_kwargs[1]["messages"] if m["role"] == "tool")
     if show_budget:
-        assert tool_message["content"].startswith('{"status": 200, "body": "ok"}\n[budget] iteration 1/60, ')
+        assert tool_message["content"].startswith(
+            '{"status": 200, "body": "ok"}\n[budget] next iteration 2/60, tool calls 1/12, '
+        )
         assert tool_message["content"].endswith("s of 420s")
     else:
         assert "[budget]" not in tool_message["content"]
@@ -725,9 +727,9 @@ async def test_runtime_appends_budget_note_to_followup_payload_for_stateful_resp
         responses_state_mode="previous_response_id",
     )
 
-    await _runtime(llm_client, limits=RuntimeLimits(max_steps=5, timeout_seconds=60)).run(
+    await _runtime(llm_client, limits=RuntimeLimits(max_steps=2, timeout_seconds=60)).run(
         state=_ping_state(), tool_context=ToolContext(owner_id="1")
     )
 
     (output,) = llm_client.complete_once_kwargs[1]["messages"]
-    assert output["output"].startswith('{"status": 200}\n[budget] iteration 1/5, ')
+    assert output["output"].startswith('{"status": 200}\n[budget] next iteration 2/2, tool calls 1/12, ')

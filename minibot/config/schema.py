@@ -162,9 +162,9 @@ class RuntimeConfig(BaseModel):
       ``Cache-Control: no-store`` for dashboard static assets, so a normal reload picks up edits;
       any other value (for example ``"production"``) leaves normal caching on.
     - ``agent_timeout_seconds`` — hard wall-clock timeout for any agent turn (min/default: ``120``).
-    - ``show_run_budget`` — append a short ``[budget] iteration 12/60, 95s of 420s`` note to the latest
-      tool result on every loop iteration, so the model can pace itself; the hard limits stay as backstops
-      (default: ``true``). Applies to the main agent and to task workers.
+    - ``show_run_budget`` — append a short ``[budget] next iteration 13/60, tool calls 20/120, 95s of 420s`` note
+      to the latest tool result on every loop iteration, so the model can pace itself; the hard limits stay as
+      backstops (default: ``true``). Applies to the main agent and to task workers.
     - ``owner_id`` — the person this MiniBot assists (default: ``"primary"``).
 
     MiniBot is a personal assistant for exactly one owner. ``owner_id`` is a constant of the

@@ -20,6 +20,7 @@ from minibot.core.events import ReasoningEvent
 from minibot.core.tasks import TaskStopReason
 from minibot.core.tools import ToolContext
 from minibot.llm.provider_factory import LLMClient
+from minibot.llm.services.models import ToolExecutionRecord
 from minibot.llm.services.reasoning_replay import reasoning_text_from_message
 from minibot.llm.services.runtime_compaction import RuntimeCompactor
 from minibot.llm.services.runtime_message_renderer import RuntimeMessageRenderer
@@ -55,9 +56,20 @@ _REPEATED_FAILURE_NUDGE = (
 )
 
 
-def _budget_note(*, step: int, max_steps: int | None, elapsed_seconds: float, timeout_seconds: int) -> str:
-    iteration = f"iteration {step + 1}/{max_steps}, " if max_steps is not None else ""
-    return f"[budget] {iteration}{round(elapsed_seconds)}s of {timeout_seconds}s"
+def _budget_note(
+    *,
+    step: int,
+    limits: RuntimeLimits,
+    tool_calls_count: int,
+    elapsed_seconds: float,
+) -> str:
+    parts = []
+    if limits.max_steps is not None:
+        parts.append(f"next iteration {step + 2}/{limits.max_steps}")
+    if limits.max_tool_calls is not None:
+        parts.append(f"tool calls {tool_calls_count}/{limits.max_tool_calls}")
+    parts.append(f"{round(elapsed_seconds)}s of {limits.timeout_seconds}s")
+    return f"[budget] {', '.join(parts)}"
 
 
 def _continue_after_compaction_message() -> AgentMessage:
@@ -510,9 +522,9 @@ class AgentRuntime:
                 if self._limits.show_budget and executions:
                     note = _budget_note(
                         step=step,
-                        max_steps=self._limits.max_steps,
+                        limits=self._limits,
+                        tool_calls_count=tool_calls_count,
                         elapsed_seconds=time.monotonic() - run_started_at,
-                        timeout_seconds=self._limits.timeout_seconds,
                     )
                     self._append_budget_note(
                         state,
@@ -526,7 +538,7 @@ class AgentRuntime:
     @staticmethod
     def _append_budget_note(
         state: AgentState,
-        execution: Any,
+        execution: ToolExecutionRecord,
         note: str,
         followup_messages: list[dict[str, Any]] | None,
         followup_index: int,

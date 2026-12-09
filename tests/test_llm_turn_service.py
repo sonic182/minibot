@@ -22,6 +22,7 @@ from minibot.core.events import MessageEvent, TurnInputPreparedEvent
 from minibot.llm.errors import ProviderHTTPError
 from minibot.llm.provider_factory import LLMClient, LLMGeneration
 from minibot.llm.tools.base import ToolBinding, ToolContext
+from tests.fixtures.llm.mock_client import ScriptedLLMClient
 from tests.fixtures.memory import InMemoryMemoryStore as StubMemory
 
 
@@ -784,3 +785,16 @@ async def test_turn_service_requeues_a_mid_turn_message_it_could_not_record() ->
 
     assert inbox.consumed == []
     assert [event.message.text for event in inbox.leftover()] == ["also Barcelona"]
+
+
+@pytest.mark.parametrize("show_run_budget", [True, False])
+def test_build_llm_turn_service_passes_show_run_budget_to_runtime(show_run_budget: bool) -> None:
+    service = build_llm_turn_service(
+        memory=cast(Any, StubMemory()),
+        llm_client=cast(LLMClient, ScriptedLLMClient(provider="openai")),
+        tool_use_guardrail=NoopToolUseGuardrail(),
+        show_run_budget=show_run_budget,
+    )
+
+    assert service._runtime is not None
+    assert service._runtime._limits.show_budget is show_run_budget

@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **The model sees its run budget.** The agent loop appends `[budget] iteration 12/60, 95s of 420s` to the latest
-  tool result on every iteration, for the main agent and task workers, so it can pace itself instead of hitting a
-  hidden cutoff. The hard limits are unchanged. Set `[runtime] show_run_budget = false` to turn it off.
+- **The model sees its run budget.** The agent loop appends `[budget] next iteration 13/60, tool calls 20/120, 95s
+  of 420s` to the latest tool result on every iteration, for the main agent and task workers, so it can pace itself
+  instead of hitting a hidden cutoff. The hard limits are unchanged. Set `[runtime] show_run_budget = false` to turn it off.
 - **`report_problem` tool for unattended runs.** With `[tools.report_problem] enabled = true`, the agent can message the owner in the chat of a scheduled prompt about a problem only the owner can fix (a missing file, a broken credential), instead of leaving it in the logs. Off by default; not available in task workers.
 
 ### Changed
