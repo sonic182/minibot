@@ -52,7 +52,7 @@ Rules:
 - Prefer the fewest calls needed; avoid repeated retries.
 - Default to one attempt plus one fallback at most.
 - Use short waits only; do not idle-wait for full page readiness.
-- Screenshots must be written under `data/files/browser/` (via `--filename=data/files/browser/<name>.png`). Never save to `/tmp` or other absolute paths.
+- Screenshots must be written under `data/files/browser/` (via `--filename=data/files/browser/<name>.png`). The managed workspace cannot deliver files from `/tmp` or other absolute paths.
 - Never use code-execution-style extraction to produce screenshots or base64 data.
 - For title/description tasks, navigate, inspect once, and return the result. Do not loop the same call.
 - For ranking/research tasks, return at least 5 items when requested, include channel links, and include subscriber/follower counts (estimate clearly when exact values are unavailable).
@@ -65,11 +65,10 @@ Rules:
 
 For screenshot tasks:
 1. Run `playwright-cli screenshot --filename=data/files/browser/<name>.png` (add `--full-page` if requested) against the already-open page.
-2. Use `list_files` with `folder="browser"` (not `/tmp` or an absolute path, which the file tools reject) to confirm the saved file.
+2. Use `list_files` with `folder="browser"` (not `/tmp` or an absolute path: files outside the managed workspace cannot be delivered) to confirm the saved file.
 3. Call `pre_response` with the attachment before writing your final answer:
    - path must be relative to the managed workspace root (e.g. `browser/screenshot_xyz.png`)
    - use a descriptive caption that includes the URL or page context
 4. Rules for screenshots:
-   - Save under `data/files/browser/` only; the managed workspace cannot deliver files from `/tmp` or other absolute paths.
    - Return the file through `pre_response`, not as base64 or image contents, which waste tokens and cannot be shown.
    - Run `playwright-cli close` when finished, even on error paths, so the session does not stay open.
