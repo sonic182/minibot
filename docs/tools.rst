@@ -58,6 +58,10 @@ Tool Surface
      - ``[tools.wait]``
      - Pause execution for a given number of milliseconds (clamped to ``max_milliseconds``).
    * - Utility
+     - ``report_problem``
+     - ``[tools.report_problem]``
+     - Send the owner a message with a summary and details of a problem found in an unattended run, such as a scheduled prompt, that only the owner can fix. It posts to the chat the run belongs to. Available to the main agent only; task workers do not get it.
+   * - Utility
      - ``calculate_expression``
      - ``[tools.calculator]``; enabled by default
      - Evaluate bounded arithmetic with Decimal precision.
