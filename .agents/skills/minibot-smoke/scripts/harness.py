@@ -76,14 +76,20 @@ def tool_results(messages: Sequence[dict[str, Any]]) -> int:
 
 
 def pending_tool_result(messages: Sequence[dict[str, Any]]) -> Any:
-    """The parsed result of the tool call this step answers, or None when the step starts a turn."""
+    """The parsed result of the tool call this step answers (ignoring text the runtime appends after its JSON,
+    such as the `[budget]` note), or None when the step starts a turn."""
     if not messages or messages[-1].get("role") != "tool":
         return None
     content = messages[-1].get("content")
+    if not isinstance(content, str):
+        return content
+    text = content.strip()
     try:
-        return json.loads(content) if isinstance(content, str) else content
+        value, end = json.JSONDecoder().raw_decode(text)
     except json.JSONDecodeError:
         return content
+    rest = text[end:]
+    return value if not rest or rest.startswith("\n[") else content
 
 
 def call(tool_name: str, **arguments: Any) -> dict[str, Any]:
