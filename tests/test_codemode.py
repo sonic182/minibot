@@ -173,6 +173,8 @@ async def test_description_indexes_tool_names_and_hides_excluded_and_delegation_
     assert "add_lead" not in description
     assert "guarded_tool" not in description
     assert not any(name in description for name in RESERVED_DELEGATION_TOOL_NAMES)
+    listed = await tool.handler({"code": "[entry['name'] for entry in list_tools('mcp_crm__')]"}, _CONTEXT)
+    assert listed["result"] == ["mcp_crm__add_lead", "mcp_crm__get_lead", "mcp_crm__move_lead"]
     result = await tool.handler({"code": "await tools.guarded_tool(label='x')"}, _CONTEXT)
     assert result["error_code"] == "codemode:script_error"
     assert "hint" in result

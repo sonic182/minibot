@@ -306,7 +306,7 @@ namespace. Scripts call tools as ``await tools.<name>(keyword=value)``, keyword 
 a tool name that is not valid in a Python identifier becomes ``_`` (``mcp_exa__web_search`` is unchanged,
 ``my-tool.v2`` becomes ``my_tool_v2``). The tool description lists the tools scripts can call by name only:
 the tools without ``__`` in their name one by one, and each MCP group as ``<prefix>__*`` with its tool count. The
-model reads a tool's signature with ``describe_tool`` before its first call and searches with ``list_tools``, so
+model reads a tool's signature with ``describe_tool`` when it is not sure of the arguments and searches with ``list_tools``, so
 the description stays small however many tools are attached.
 A script prints with ``print`` and returns by ending on an expression or with a top-level ``return``.
 

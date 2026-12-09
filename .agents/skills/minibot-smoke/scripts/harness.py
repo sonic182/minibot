@@ -84,9 +84,10 @@ def pending_tool_result(messages: Sequence[dict[str, Any]]) -> Any:
         return content
     try:
         # The runtime may append text notes (such as `[budget] ...`) after the JSON result.
-        return json.JSONDecoder().raw_decode(content.lstrip())[0]
+        value = json.JSONDecoder().raw_decode(content.lstrip())[0]
     except json.JSONDecodeError:
         return content
+    return value if isinstance(value, dict | list) else content
 
 
 def call(tool_name: str, **arguments: Any) -> dict[str, Any]:

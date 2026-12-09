@@ -14,6 +14,7 @@ from llm_async.models import Tool
 
 from minibot.app.agent_policies import RESERVED_DELEGATION_TOOL_NAMES
 from minibot.app.extensions import DerivedTool, ExtensionContext
+from minibot.app.mcp_tool_name import DEFAULT_MCP_NAME_PREFIX, extract_mcp_server
 from minibot.app.tool_approval import approval_wait_observer
 from minibot.app.tool_policy_utils import matches_any, normalize_patterns
 from minibot.config.schema import CodemodeToolConfig
@@ -203,14 +204,15 @@ class _ScriptRunner:
         static = load_tool_description(TOOL_NAME, package=__spec__.parent if __spec__ else __package__ or "")
         plain: list[str] = []
         groups: dict[str, int] = {}
-        for identifier in sorted(self._tools):
-            prefix, separator, _ = identifier.partition("__")
-            if separator:
-                groups[prefix] = groups.get(prefix, 0) + 1
-            else:
+        for identifier, binding in sorted(self._tools.items()):
+            server = extract_mcp_server(binding.tool.name)
+            if server is None:
                 plain.append(identifier)
+                continue
+            group = identifier[: len(f"{DEFAULT_MCP_NAME_PREFIX}_{server}__")]
+            groups[group] = groups.get(group, 0) + 1
         lines = [f"- {', '.join(plain)}"] if plain else []
-        lines.extend(f"- {prefix}__* ({count} tools)" for prefix, count in sorted(groups.items()))
+        lines.extend(f"- {group}* ({count} tools)" for group, count in sorted(groups.items()))
         return f"{static}\n\nTools scripts can call (names only):\n" + "\n".join(lines)
 
     async def handle(self, payload: ToolPayload, context: ToolContext) -> dict[str, Any]:
@@ -325,8 +327,8 @@ class _ScriptRunner:
             return MEMORY_LIMIT, message, {}
         if isinstance(inner, AttributeError | NameError):
             hint = (
-                "Scripts can only call the tools listed in this tool's description or by list_tools(), "
-                "as `await tools.<name>(...)`."
+                "Scripts can only call the tools list_tools() returns, as `await tools.<name>(...)`; "
+                "use list_tools(query) to find the exact name and describe_tool(name) for its arguments."
             )
             return SCRIPT_ERROR, message, {"hint": hint}
         return SCRIPT_ERROR, message, {}
