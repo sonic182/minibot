@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Codemode lists tool names, not signatures.** The `run_tools_script` description now carries only an index of the
+  tools scripts can call (each MCP server collapsed to `<prefix>__* (N tools)`) instead of up to 6000 characters of
+  signatures. The model reads a signature with `describe_tool(name)` before the first call and searches with
+  `list_tools(query)`, so the description no longer grows with the number of attached tools.
+
 ## [0.38.0] - 2026-12-09
 
 ### Added

@@ -33,10 +33,8 @@ TIMEOUT = "codemode:timeout"
 MEMORY_LIMIT = "codemode:memory_limit"
 TOOL_CALL_LIMIT = "codemode:tool_call_limit"
 SANDBOX_FAILED = "codemode:sandbox_failed"
-_SIGNATURES_MAX_CHARS = 6000
 _SUMMARY_MAX_CHARS = 200
 _DIRECT_TOOL_NAMES = frozenset({"activate_skill", "list_skills", "self_insert_artifact"})
-_UNLISTED_NAMES_MAX = 100
 _TEXT_UNITS = ("chars", "lines", "bytes")
 _TEXT_DEFAULT_LIMIT = 2000
 _logger = logging.getLogger("minibot.codemode")
@@ -203,24 +201,17 @@ class _ScriptRunner:
 
     def _description(self) -> str:
         static = load_tool_description(TOOL_NAME, package=__spec__.parent if __spec__ else __package__ or "")
-        lines: list[str] = []
-        unlisted: list[str] = []
-        used = 0
-        for identifier, binding in self._tools.items():
-            line = render_signature(identifier, binding.tool.description or "", binding.tool.parameters or {})
-            if unlisted or used + len(line) + 1 > _SIGNATURES_MAX_CHARS:
-                unlisted.append(identifier)
-                continue
-            lines.append(line)
-            used += len(line) + 1
-        header = "Tools available to scripts:"
-        footer = ""
-        if unlisted:
-            shown = ", ".join(unlisted[:_UNLISTED_NAMES_MAX])
-            more = len(unlisted) - _UNLISTED_NAMES_MAX
-            rest = f", and {more} more (search them with list_tools(query))" if more > 0 else ""
-            footer = f"\nMore tools, without their signature here (use describe_tool(name) first): {shown}{rest}"
-        return f"{static}\n\n{header}\n" + "\n".join(lines) + footer
+        plain: list[str] = []
+        groups: dict[str, int] = {}
+        for identifier in sorted(self._tools):
+            prefix, separator, _ = identifier.partition("__")
+            if separator:
+                groups[prefix] = groups.get(prefix, 0) + 1
+            else:
+                plain.append(identifier)
+        lines = [f"- {', '.join(plain)}"] if plain else []
+        lines.extend(f"- {prefix}__* ({count} tools)" for prefix, count in sorted(groups.items()))
+        return f"{static}\n\nTools scripts can call (names only):\n" + "\n".join(lines)
 
     async def handle(self, payload: ToolPayload, context: ToolContext) -> dict[str, Any]:
         code = payload.get("code") if isinstance(payload, dict) else None

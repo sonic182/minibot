@@ -161,13 +161,16 @@ async def test_nested_results_reach_the_script_in_full_despite_output_spill(tmp_
 
 
 @pytest.mark.asyncio
-async def test_description_lists_signatures_and_hides_excluded_and_delegation_tools() -> None:
-    tool = await _codemode_tool(_settings(exclude=["guarded_*"]), _fake_tools())
+async def test_description_indexes_tool_names_and_hides_excluded_and_delegation_tools() -> None:
+    mcp_tools = [_binding(f"mcp_crm__{verb}_lead", _slow_lookup) for verb in ("add", "get", "move")]
+    tool = await _codemode_tool(_settings(exclude=["guarded_*"]), [*_fake_tools(), *mcp_tools])
 
     description = tool.tool.description
 
-    assert "await tools.slow_lookup(*, label: str, delay: float | None = None)" in description
-    assert "await tools.flaky_tool_v2(" in description
+    assert "- coded_failure, flaky_tool_v2, slow_lookup" in description
+    assert "- mcp_crm__* (3 tools)" in description
+    assert "await tools.slow_lookup(*" not in description
+    assert "add_lead" not in description
     assert "guarded_tool" not in description
     assert not any(name in description for name in RESERVED_DELEGATION_TOOL_NAMES)
     result = await tool.handler({"code": "await tools.guarded_tool(label='x')"}, _CONTEXT)

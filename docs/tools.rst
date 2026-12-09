@@ -304,8 +304,10 @@ runs in a pool of worker subprocesses, so a crash cannot take the daemon down. I
 no file system, network, environment or third-party imports, and the only way to act on the world is the ``tools``
 namespace. Scripts call tools as ``await tools.<name>(keyword=value)``, keyword arguments only; every character of
 a tool name that is not valid in a Python identifier becomes ``_`` (``mcp_exa__web_search`` is unchanged,
-``my-tool.v2`` becomes ``my_tool_v2``). The tool description lists a one-line signature per available tool,
-generated from its JSON schema, up to about 6000 characters; the tools beyond that are listed by name only.
+``my-tool.v2`` becomes ``my_tool_v2``). The tool description lists the tools scripts can call by name only:
+the tools without ``__`` in their name one by one, and each MCP group as ``<prefix>__*`` with its tool count. The
+model reads a tool's signature with ``describe_tool`` before its first call and searches with ``list_tools``, so
+the description stays small however many tools are attached.
 A script prints with ``print`` and returns by ending on an expression or with a top-level ``return``.
 
 Three helpers are called by name, without ``await`` or ``tools.``:
