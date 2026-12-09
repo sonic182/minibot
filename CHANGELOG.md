@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`report_problem` tool for unattended runs.** With `[tools.report_problem] enabled = true`, the agent can message the owner in the chat of a scheduled prompt about a problem only the owner can fix (a missing file, a broken credential), instead of leaving it in the logs. Off by default; not available in task workers.
+
 ## [0.37.0] - 2026-12-01
 
 ### Added

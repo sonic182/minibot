@@ -17,6 +17,7 @@ _TOOL_NAMES = (
     "http_client",
     "time",
     "wait",
+    "report_problem",
     "calculator",
     "python_exec",
     "bash",

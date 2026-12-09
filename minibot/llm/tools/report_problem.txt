@@ -1,0 +1,7 @@
+Tell the owner about a problem they have to fix, by sending a message to the chat.
+
+Use it in an unattended run (a scheduled prompt) when something blocks the work and only the owner can fix it: a missing file, a credential that no longer works, a tool that keeps failing. Nobody is watching an unattended run, so the owner may not read its final answer or the logs.
+
+Do not use it in a conversation where the owner is reading your replies; say the problem in your answer instead. Do not use it for a problem you can work around or a one-off error that a retry fixed.
+
+Send one report per problem: a short summary, and in details what failed, what you tried and what the owner should do. Do not repeat the report in your final answer. If the history shows you already reported the same problem in an earlier run, do not report it again.
