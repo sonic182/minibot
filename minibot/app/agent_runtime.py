@@ -539,7 +539,6 @@ class AgentRuntime:
                 break
         if followup_messages is None:
             return
-        # The record's payload stays untouched: the repeated-output check compares it across iterations.
         payload = dict(execution.message_payload)
         for key in ("content", "output"):
             if isinstance(payload.get(key), str):
