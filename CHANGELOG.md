@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`report_problem` tool for unattended runs.** With `[tools.report_problem] enabled = true`, the agent can message the owner in the chat of a scheduled prompt about a problem only the owner can fix (a missing file, a broken credential), instead of leaving it in the logs. Off by default; not available in task workers.
+
 ### Changed
 
 - **Prompt rules state their reason instead of shouting.** The browser agent and the Telegram, console and web channel prompts no longer use `CRITICAL`/`MUST`/`NEVER`/`FORBIDDEN`/`Do NOT`; each rule says what to do and why. The rules themselves are unchanged.

@@ -399,6 +399,9 @@ Tool Configuration
    * - ``[tools.wait]``
      - ``WaitToolConfig``
      - ``enabled`` (default ``false``), ``max_milliseconds``
+   * - ``[tools.report_problem]``
+     - ``ReportProblemToolConfig``
+     - ``enabled`` (default ``false``)
    * - ``[tools.calculator]``
      - ``CalculatorToolConfig``
      - ``enabled``, ``default_scale``, ``max_expression_length``, ``max_exponent_abs``
