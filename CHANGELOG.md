@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **aiosonic 1.5.0.** Hardens the HTTP client: auth headers are no longer forwarded on redirects to another host or
+  from https to http, request methods, hosts and framing headers are validated, and a small compressed response can
+  no longer take a lot of memory or block the event loop.
+
 ## [0.38.0] - 2026-12-09
 
 ### Added
